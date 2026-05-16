@@ -1,0 +1,1089 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="./sproject_html.xsl"?>
+<!DOCTYPE sproject SYSTEM "sproject.dtd">
+<sproject>
+    <course database="Oracle" version="11">
+        <cname>Databázové systémy</cname>
+            <code>BI-DBS.21</code>
+            <semester>DBS-2025</semester>
+            <seminar>Monday 12:45, Both weeks, paralelka 202501</seminar>
+    </course>
+        <author>
+            <aname>Vishant Gohel</aname>
+            <uname>xgohv001</uname>
+            <email>xgohv001@studenti.czu.cz</email>
+        </author>
+    <content>
+        <declaration>I declare that I have developed my semestral work independently. All the sources I used are listed in the section References.</declaration>
+            <title>Hotel Managment System</title>
+        <description>
+            <title>Description</title>
+                    <para>This project is a simple, clear database for running one hotel. It stores the key facts a small property needs every day and keeps the data tidy and consistent. The goal is to make it easy to save information, find it later, and build basic reports without complex tools or code.</para>
+                    <para></para>
+                    <para>The database keeps records about people (hotel guests and staff), rooms (both room types and individual room numbers), reservations, real stays after check-in, services used during the stay, payments made by the guest, and short guest reviews after checkout. Each record has straightforward fields, using only common data types: numbers, text, dates, and times.</para>
+                    <para></para>
+                    <para>Here is how the flow works. A receptionist creates a reservation with planned arrival and departure dates. When the guest arrives, the receptionist checks them in and opens a real stay linked to a specific room. While the guest is in house, hotel staff can add services with date and time (for example, breakfast, laundry, or a massage). One reservation can have one or more payments. After the guest leaves, they may leave a simple rating and a short comment.</para>
+                    <para></para>
+                    <para>The database includes sensible rules to avoid mistakes. Dates must be in the right order. Room numbers are unique. Service names are unique. Prices cannot be negative. Status values are limited to short, clear lists (for example, “reserved”, “checked_in”, “checked_out”, “cancelled”). Payment methods are also limited to a small list (“card”, “cash”, “transfer”, “online”).</para>
+                    <para></para>
+                    <para>With this structure, the hotel can answer useful questions: daily occupancy, average length of stay, revenue by room and by service, most used services, cancellation rate, payment-method mix, and repeat-guest patterns. The design is also easy to extend later with loyalty points, invoices, parking, housekeeping schedules, and maintenance tasks. It is a compact, teachable model that fits well for a course project and for small demos, yet it is realistic enough to reflect how a real hotel works.</para>
+        </description>
+        <data_model>
+            <title>Conceptual schema</title>
+            <dm_picture>
+                <mediaobject>
+                    <imageobject>
+                        <imagedata fileref="conceptual_schema.png"/>
+                    </imageobject>
+                </mediaobject>
+            </dm_picture>
+            <dm_discussion>
+                        <para>There is no Loop</para>
+            </dm_discussion>
+        </data_model>
+        <relational_model>
+            <title>Relational schema</title>
+            <rm_picture>
+                <mediaobject>
+                    <imageobject>
+                        <imagedata fileref="relational_schema.png"/>
+                    </imageobject>
+                </mediaobject>
+            </rm_picture>
+        </relational_model>
+        <queries>
+            <title>Queries</title>
+            <dotazy>
+                    <dotaz dotaz_id="D1">
+                        <popis_dotazu>
+                                <para>Show all rooms with guest names who living from 2025-12-3</para>
+                        </popis_dotazu>
+                            <sql>SELECT
+  r.room_number,
+  g.fname,
+  g.lname,
+  rs.checkin_date,
+  rs.checkout_date
+FROM room_stay rs
+JOIN booking b ON b.id_bk = rs.id_bk
+JOIN guest   g ON g.id_guest = b.id_guest
+JOIN room    r ON r.id_r = rs.id_r
+WHERE rs.status = &apos;in_house&apos;
+  AND rs.checkin_date &lt;= DATE &apos;2025-12-02&apos;
+  AND (rs.checkout_date IS NULL OR rs.checkout_date &gt; DATE &apos;2025-12-02&apos;)
+ORDER BY r.room_number;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D2">
+                        <popis_dotazu>
+                                <para>Show how many rooms have capacity = 3</para>
+                        </popis_dotazu>
+                            <sql>SELECT
+  rt.capacity,
+  COUNT(*) AS rooms_count
+FROM room r
+JOIN room_type rt ON rt.id_rt = r.id_rt
+WHERE rt.capacity = 3
+GROUP BY rt.capacity;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D3">
+                        <popis_dotazu>
+                                <para>Show guests with future reservations</para>
+                        </popis_dotazu>
+                            <sql>SELECT
+  b.id_bk,
+  g.id_guest,
+  g.fname,
+  g.lname,
+  b.check_in,
+  b.check_out,
+  b.status_s
+FROM booking b
+JOIN guest g ON g.id_guest = b.id_guest
+WHERE b.status_s = &apos;reserved&apos;
+  AND b.check_in &gt; CURRENT_DATE
+ORDER BY b.check_in, g.lname, g.fname;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D4">
+                        <popis_dotazu>
+                                <para>Show guests without booking</para>
+                        </popis_dotazu>
+                            <sql>SELECT g.id_guest, g.fname, g.lname, g.email
+FROM guest AS g
+WHERE NOT EXISTS (
+  SELECT 1
+  FROM booking AS b
+  WHERE b.id_guest = g.id_guest
+)
+ORDER BY g.id_guest;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D5">
+                        <popis_dotazu>
+                                <para>Show all services related to stay id_stay = 11 with employee names</para>
+                        </popis_dotazu>
+                            <sql>SELECT ss.id_servs, s.name AS service, ss.start_date, ss.start_time, ss.status_s,
+       e.fname AS emp_fname, e.lname AS emp_lname
+FROM stay_services ss
+JOIN service s  ON s.id_serv  = ss.id_serv
+LEFT JOIN employee e ON e.id_emp = ss.id_emp
+WHERE ss.id_stay = 11
+ORDER BY ss.start_date, ss.start_time;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D6">
+                        <popis_dotazu>
+                                <para>Show for guest ID 1: booking(s), paid/not paid, room number(s), services during their stay with employee names, and other services in the same room during that stay with employee names.</para>
+                        </popis_dotazu>
+                            <sql>WITH guest_data AS (
+  SELECT g.id_guest, g.fname, g.lname, b.id_bk, b.check_in, b.check_out
+  FROM guest g
+  JOIN booking b ON b.id_guest = g.id_guest
+  WHERE g.id_guest = 1
+),
+stays AS (
+  SELECT gd.*, rs.id_stay, rs.checkin_date, rs.checkin_time,
+         rs.checkout_date, rs.checkout_time, rs.status AS stay_status,
+         r.id_r, r.room_number
+  FROM guest_data gd
+  JOIN room_stay rs ON rs.id_bk = gd.id_bk
+  JOIN room r       ON r.id_r   = rs.id_r
+),
+pay AS (
+  SELECT p.id_bk,
+         MAX(CASE WHEN p.status_p = &apos;paid&apos; THEN 1 ELSE 0 END) AS has_paid
+  FROM booking_payment p
+  GROUP BY p.id_bk
+)
+
+SELECT
+  &apos;GUEST_STAY&apos; AS scope,
+  s.id_guest, s.fname, s.lname,
+  s.id_bk, s.room_number,
+  s.checkin_date, s.checkout_date,
+  COALESCE(pay.has_paid, 0) AS booking_has_paid,
+  ss.id_servs, sv.name AS service_name,
+  ss.start_date, ss.start_time, ss.end_date, ss.end_time, ss.status_s,
+  e.id_emp, e.fname AS emp_fname, e.lname AS emp_lname
+FROM stays s
+LEFT JOIN pay ON pay.id_bk = s.id_bk
+JOIN stay_services ss ON ss.id_stay = s.id_stay
+JOIN service sv       ON sv.id_serv = ss.id_serv
+LEFT JOIN employee e  ON e.id_emp   = ss.id_emp
+
+UNION ALL
+
+SELECT
+  &apos;ROOM_DURING_STAY&apos; AS scope,
+  s.id_guest, s.fname, s.lname,
+  s.id_bk, s.room_number,
+  s.checkin_date, s.checkout_date,
+  COALESCE(pay.has_paid, 0) AS booking_has_paid,
+  ss2.id_servs, sv2.name AS service_name,
+  ss2.start_date, ss2.start_time, ss2.end_date, ss2.end_time, ss2.status_s,
+  e2.id_emp, e2.fname AS emp_fname, e2.lname AS emp_lname
+FROM stays s
+LEFT JOIN pay ON pay.id_bk = s.id_bk
+JOIN room_stay rs2        ON rs2.id_r = s.id_r
+JOIN stay_services ss2    ON ss2.id_stay = rs2.id_stay
+JOIN service sv2          ON sv2.id_serv = ss2.id_serv
+LEFT JOIN employee e2     ON e2.id_emp   = ss2.id_emp
+WHERE
+
+  ss2.start_date BETWEEN s.checkin_date AND COALESCE(s.checkout_date, ss2.start_date)
+
+  AND rs2.id_stay &lt;&gt; s.id_stay
+
+ORDER BY scope, start_date, start_time, service_name;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D7">
+                        <popis_dotazu>
+                                <para>Result check for D1</para>
+                        </popis_dotazu>
+                            <sql>WITH guest_data AS (
+  SELECT g.id_guest, g.fname, g.lname, b.id_bk, b.check_in, b.check_out
+  FROM guest g
+  JOIN booking b ON b.id_guest = g.id_guest
+  WHERE g.id_guest = 101
+),
+stays AS (
+  SELECT gd.*, rs.id_stay, rs.checkin_date, rs.checkin_time,
+         rs.checkout_date, rs.checkout_time, rs.status AS stay_status,
+         r.id_r, r.room_number
+  FROM guest_data gd
+  JOIN room_stay rs ON rs.id_bk = gd.id_bk
+  JOIN room r       ON r.id_r   = rs.id_r
+),
+pay AS (
+  SELECT p.id_bk,
+         MAX(CASE WHEN p.status_p = &apos;paid&apos; THEN 1 ELSE 0 END) AS has_paid
+  FROM booking_payment p
+  GROUP BY p.id_bk
+)
+
+SELECT
+  &apos;GUEST_STAY&apos; AS scope,
+  s.id_guest, s.fname, s.lname,
+  s.id_bk, s.room_number,
+  s.checkin_date, s.checkout_date,
+  COALESCE(pay.has_paid, 0) AS booking_has_paid,
+  ss.id_servs, sv.name AS service_name,
+  ss.start_date, ss.start_time, ss.end_date, ss.end_time, ss.status_s,
+  e.id_emp, e.fname AS emp_fname, e.lname AS emp_lname
+FROM stays s
+LEFT JOIN pay ON pay.id_bk = s.id_bk
+JOIN stay_services ss ON ss.id_stay = s.id_stay
+JOIN service sv       ON sv.id_serv = ss.id_serv
+LEFT JOIN employee e  ON e.id_emp   = ss.id_emp
+
+UNION ALL
+
+SELECT
+  &apos;ROOM_DURING_STAY&apos; AS scope,
+  s.id_guest, s.fname, s.lname,
+  s.id_bk, s.room_number,
+  s.checkin_date, s.checkout_date,
+  COALESCE(pay.has_paid, 0) AS booking_has_paid,
+  ss2.id_servs, sv2.name AS service_name,
+  ss2.start_date, ss2.start_time, ss2.end_date, ss2.end_time, ss2.status_s,
+  e2.id_emp, e2.fname AS emp_fname, e2.lname AS emp_lname
+FROM stays s
+LEFT JOIN pay ON pay.id_bk = s.id_bk
+JOIN room_stay rs2        ON rs2.id_r = s.id_r
+JOIN stay_services ss2    ON ss2.id_stay = rs2.id_stay
+JOIN service sv2          ON sv2.id_serv = ss2.id_serv
+LEFT JOIN employee e2     ON e2.id_emp   = ss2.id_emp
+WHERE
+
+  ss2.start_date BETWEEN s.checkin_date AND COALESCE(s.checkout_date, ss2.start_date)
+
+  AND rs2.id_stay &lt;&gt; s.id_stay
+
+ORDER BY scope, start_date, start_time, service_name;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D8">
+                        <popis_dotazu>
+                                <para>Show all possible combinations of guests and available rooms.</para>
+                        </popis_dotazu>
+                            <sql>SELECT 
+  g.fname,
+  g.lname,
+  r.room_number,
+  r.status_s
+FROM guest g
+CROSS JOIN room r
+WHERE r.status_s = &apos;available&apos;;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D9">
+                        <popis_dotazu>
+                                <para>Show guest name, booking status, and payment status.</para>
+                        </popis_dotazu>
+                            <sql>SELECT 
+  fname,
+  lname,
+  status_s AS booking_status,
+  status_p AS payment_status
+FROM guest
+NATURAL JOIN booking
+NATURAL JOIN booking_payment;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D10">
+                        <popis_dotazu>
+                                <para>Show all guests and their bookings including guests without bookings and bookings without guests.</para>
+                        </popis_dotazu>
+                            <sql>SELECT 
+  g.fname,
+  g.lname,
+  b.id_bk,
+  b.status_s AS booking_status
+FROM guest g
+FULL OUTER JOIN booking b
+ON g.id_guest = b.id_guest;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D11">
+                        <popis_dotazu>
+                                <para>Show each guest name with the total amount they paid</para>
+                        </popis_dotazu>
+                            <sql>SELECT 
+  g.fname,
+  g.lname,
+  p.total_paid
+FROM guest g
+JOIN booking b ON g.id_guest = b.id_guest
+JOIN (
+  SELECT id_bk, SUM(amount) AS total_paid
+  FROM booking_payment
+  WHERE status_p = &apos;paid&apos;
+  GROUP BY id_bk
+) p ON b.id_bk = p.id_bk;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D12">
+                        <popis_dotazu>
+                                <para>Show me all bookings made by guests from the Czech Republic</para>
+                        </popis_dotazu>
+                            <relacni_algebra>guest(nat=&apos;CZ&apos;)*booking</relacni_algebra>
+                            <sql>SELECT DISTINCT *
+FROM (
+    SELECT DISTINCT *
+    FROM GUEST
+    WHERE nat = &apos;CZ&apos;
+) R1
+NATURAL JOIN BOOKING;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D13">
+                        <popis_dotazu>
+                                <para>Show me all bookings together with the guests who made them</para>
+                        </popis_dotazu>
+                            <relacni_algebra>guest*&gt;booking</relacni_algebra>
+                            <sql>SELECT DISTINCT id_bk,
+                id_guest,
+                check_in,
+                check_out,
+                status_s,
+                notes,
+                created_date,
+                created_time,
+                created_by
+FROM BOOKING
+NATURAL JOIN GUEST;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D14">
+                        <popis_dotazu>
+                                <para>Show me all guests and the dates when they checked in and checked out</para>
+                        </popis_dotazu>
+                            <relacni_algebra>{guest[guest.id_guest = booking.id_guest]booking}[fname,lname,check_in,check_out]
+</relacni_algebra>
+                            <sql>SELECT DISTINCT fname,
+                lname,
+                check_in,
+                check_out
+FROM (
+    SELECT DISTINCT GUEST.id_guest,
+                    GUEST.fname,
+                    GUEST.lname,
+                    GUEST.dateofbirth,
+                    GUEST.nat,
+                    GUEST.email,
+                    GUEST.phone,
+                    GUEST.address,
+                    BOOKING.id_bk,
+                    BOOKING.id_guest AS id_guest_1,
+                    BOOKING.check_in,
+                    BOOKING.check_out,
+                    BOOKING.status_s,
+                    BOOKING.notes,
+                    BOOKING.created_date,
+                    BOOKING.created_time,
+                    BOOKING.created_by
+    FROM GUEST
+    JOIN BOOKING ON GUEST.id_guest = BOOKING.id_guest
+) R1;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D15">
+                        <popis_dotazu>
+                                <para>Show me employees who worked on the ‘Massage 60m’ service, with their role, salary and the service price</para>
+                        </popis_dotazu>
+                            <relacni_algebra>{employee * stay_services * service (name = &apos;Massage 60m&apos;)}
+[fname,lname,role,salary,name,price]
+</relacni_algebra>
+                            <sql>SELECT DISTINCT fname,
+                lname,
+                role,
+                salary,
+                name,
+                price
+FROM EMPLOYEE
+NATURAL JOIN STAY_SERVICES
+NATURAL JOIN (
+    SELECT DISTINCT *
+    FROM SERVICE
+    WHERE name = &apos;Massage 60m&apos;
+) R1;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D16">
+                        <popis_dotazu>
+                                <para>Show me employees who worked on the ‘Massage 60m’ service, with their role, salary and the service name</para>
+                        </popis_dotazu>
+                            <relacni_algebra>{{employee*stay_services*service(name = &apos;Massage 60m&apos;)}
+ \
+ {employee*stay_services*service(name != &apos;Massage 60m&apos;)}}
+[id_emp,fname,lname,role,salary,name]
+</relacni_algebra>
+                            <sql>SELECT DISTINCT id_emp,
+                fname,
+                lname,
+                role,
+                salary,
+                name
+FROM (
+    SELECT DISTINCT *
+    FROM EMPLOYEE
+    NATURAL JOIN STAY_SERVICES
+    NATURAL JOIN (
+        SELECT DISTINCT *
+        FROM SERVICE
+        WHERE name = &apos;Massage 60m&apos;
+    ) R1
+    EXCEPT
+    SELECT DISTINCT *
+    FROM EMPLOYEE EMPLOYEE1
+    NATURAL JOIN STAY_SERVICES STAY_SERVICES1
+    NATURAL JOIN (
+        SELECT DISTINCT *
+        FROM SERVICE SERVICE1
+        WHERE name != &apos;Massage 60m&apos;
+    ) R2
+) R3;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D17">
+                        <popis_dotazu>
+                                <para>Show me all employees together with the services they work on and the service prices</para>
+                        </popis_dotazu>
+                            <relacni_algebra>{employee * stay_services * service}
+[fname,lname,role,salary,name,price]</relacni_algebra>
+                            <sql>SELECT DISTINCT fname,
+                lname,
+                role,
+                salary,
+                name,
+                price
+FROM EMPLOYEE
+NATURAL JOIN STAY_SERVICES
+NATURAL JOIN SERVICE;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D18">
+                        <popis_dotazu>
+                                <para>Show me all employees together with the services they work on and the service prices</para>
+                        </popis_dotazu>
+                            <relacni_algebra>EMPLOYEE[id_emp, fname, lname]
+\
+{{STAY_SERVICES * EMPLOYEE}[id_emp, fname, lname]}
+</relacni_algebra>
+                            <sql>SELECT DISTINCT id_emp,
+                fname,
+                lname
+FROM EMPLOYEE
+EXCEPT
+SELECT DISTINCT id_emp,
+                fname,
+                lname
+FROM STAY_SERVICES
+NATURAL JOIN EMPLOYEE EMPLOYEE1;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D19">
+                        <popis_dotazu>
+                                <para>Show me all guests who have a booking, with their name and date of birth</para>
+                        </popis_dotazu>
+                            <relacni_algebra>{guest[guest.id_guest = booking.id_guest]booking}
+[fname, lname, dateofbirth]
+</relacni_algebra>
+                            <sql>SELECT DISTINCT fname,
+                lname,
+                dateofbirth
+FROM (
+    SELECT DISTINCT GUEST.id_guest,
+                    GUEST.fname,
+                    GUEST.lname,
+                    GUEST.dateofbirth,
+                    GUEST.nat,
+                    GUEST.email,
+                    GUEST.phone,
+                    GUEST.address,
+                    BOOKING.id_bk,
+                    BOOKING.id_guest AS id_guest_1,
+                    BOOKING.check_in,
+                    BOOKING.check_out,
+                    BOOKING.status_s,
+                    BOOKING.notes,
+                    BOOKING.created_date,
+                    BOOKING.created_time,
+                    BOOKING.created_by
+    FROM GUEST
+    JOIN BOOKING ON GUEST.id_guest = BOOKING.id_guest
+) R1;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D20">
+                        <popis_dotazu>
+                                <para>Show me all rooms with their check-in dates and times</para>
+                        </popis_dotazu>
+                            <relacni_algebra>{room_stay[room_stay.id_r = room.id_r]room}
+[room_number, checkin_date, checkin_time]
+</relacni_algebra>
+                            <sql>SELECT DISTINCT room_number,
+                checkin_date,
+                checkin_time
+FROM (
+    SELECT DISTINCT ROOM_STAY.id_stay,
+                    ROOM_STAY.id_bk,
+                    ROOM_STAY.id_r,
+                    ROOM_STAY.checkin_date,
+                    ROOM_STAY.checkin_time,
+                    ROOM_STAY.checkout_date,
+                    ROOM_STAY.checkout_time,
+                    ROOM_STAY.notes,
+                    ROOM_STAY.status,
+                    ROOM.id_r AS id_r_1,
+                    ROOM.id_rt,
+                    ROOM.room_number,
+                    ROOM.status_s
+    FROM ROOM_STAY
+    JOIN ROOM ON ROOM_STAY.id_r = ROOM.id_r
+) R1;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D21">
+                        <popis_dotazu>
+                                <para>Show employees with their provided services including last name, first name, start date, start time, and service status</para>
+                        </popis_dotazu>
+                            <relacni_algebra>{employee*stay_services}[lname,fname,start_time,start_date,status_s]
+</relacni_algebra>
+                            <sql>SELECT DISTINCT lname,
+                fname,
+                start_time,
+                start_date,
+                status_s
+FROM EMPLOYEE
+NATURAL JOIN STAY_SERVICES;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D22">
+                        <popis_dotazu>
+                                <para>Show employees who performed Massage 60m but never provided Breakfast</para>
+                        </popis_dotazu>
+                            <relacni_algebra>{employee*stay_services*service(name = &apos;Massage 60m&apos;)}[fname, lname]
+\
+{employee*stay_services*service(name = &apos;Breakfast&apos;)}[fname, lname]
+</relacni_algebra>
+                            <sql>SELECT DISTINCT fname,
+                lname
+FROM EMPLOYEE
+NATURAL JOIN STAY_SERVICES
+NATURAL JOIN (
+    SELECT DISTINCT *
+    FROM SERVICE
+    WHERE name = &apos;Massage 60m&apos;
+) R1
+EXCEPT
+SELECT DISTINCT fname,
+                lname
+FROM EMPLOYEE EMPLOYEE1
+NATURAL JOIN STAY_SERVICES STAY_SERVICES1
+NATURAL JOIN (
+    SELECT DISTINCT *
+    FROM SERVICE SERVICE1
+    WHERE name = &apos;Breakfast&apos;
+) R2;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D23">
+                        <popis_dotazu>
+                                <para>Show each guest with the total number of services they received</para>
+                        </popis_dotazu>
+                            <sql>SELECT DISTINCT
+    g.id_guest,
+    g.fname,
+    g.lname,
+    g.phone
+FROM guest g
+LEFT JOIN booking b USING (id_guest)
+LEFT JOIN room_stay rs USING (id_bk)
+LEFT JOIN stay_services ss USING (id_stay);
+
+
+SELECT 
+    g.id_guest,
+    g.fname,
+    g.lname,
+    g.phone
+FROM guest g
+WHERE EXISTS (
+    SELECT 1
+    FROM booking b
+    WHERE b.id_guest = g.id_guest
+);
+
+
+SELECT 
+    g.id_guest,
+    g.fname,
+    g.lname,
+    g.phone
+FROM guest g
+WHERE g.id_guest IN (
+    SELECT b.id_guest
+    FROM booking b
+);
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D24">
+                        <popis_dotazu>
+                                <para>Show all guests who have at least one booking</para>
+                        </popis_dotazu>
+                            <sql>SELECT DISTINCT
+    g.id_guest,
+    g.fname,
+    g.lname,
+    g.phone
+FROM guest g
+JOIN booking b ON g.id_guest = b.id_guest;
+
+SELECT 
+    g.id_guest,
+    g.fname,
+    g.lname,
+    g.phone
+FROM guest g
+WHERE EXISTS (
+    SELECT 1
+    FROM booking b
+    WHERE b.id_guest = g.id_guest
+);
+
+
+SELECT 
+    g.id_guest,
+    g.fname,
+    g.lname,
+    g.phone
+FROM guest g
+WHERE EXISTS (
+    SELECT 1
+    FROM booking b
+    WHERE b.id_guest = g.id_guest
+);
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D25">
+                        <popis_dotazu>
+                                <para>Show guests from Kazakhstan and count their bookings, only keeping those who have at least one booking, sorted by number of bookings</para>
+                        </popis_dotazu>
+                            <sql>SELECT 
+    g.id_guest,
+    g.fname,
+    g.lname,
+    COUNT(b.id_bk) AS total_bookings
+FROM guest g
+LEFT JOIN booking b ON g.id_guest = b.id_guest
+WHERE g.nat = &apos;KAZ&apos;
+GROUP BY g.id_guest, g.fname, g.lname
+HAVING COUNT(b.id_bk) &gt; 0
+ORDER BY total_bookings DESC;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D26">
+                        <popis_dotazu>
+                                <para>Create a view summarizing guest bookings</para>
+                        </popis_dotazu>
+                            <sql>CREATE VIEW guest_booking_summary AS
+SELECT 
+    g.id_guest,
+    g.fname,
+    g.lname,
+    g.phone,
+    COUNT(b.id_bk) AS total_bookings
+FROM guest g
+LEFT JOIN booking b ON g.id_guest = b.id_guest
+GROUP BY g.id_guest, g.fname, g.lname, g.phone;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D27">
+                        <popis_dotazu>
+                                <para>Show created view</para>
+                        </popis_dotazu>
+                            <sql>SELECT * FROM guest_booking_summary;</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D28">
+                        <popis_dotazu>
+                                <para>Insert a row using a SELECT instead of VALUES</para>
+                        </popis_dotazu>
+                            <sql>INSERT INTO guest (id_guest, fname, lname, dateofbirth, nat, email, phone, address)
+SELECT 
+    99,
+    &apos;John&apos;,
+    &apos;Doe&apos;,
+    &apos;1990-05-01&apos;,
+    &apos;USA&apos;,
+    &apos;john.doe@example.com&apos;,
+    &apos;+1234567890&apos;,
+    &apos;99 Main Street&apos;;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D29">
+                        <popis_dotazu>
+                                <para>Update a value using a nested SELECT statement</para>
+                        </popis_dotazu>
+                            <sql>UPDATE guest g
+SET email = (
+    SELECT e.email
+    FROM booking b
+    JOIN employee e ON b.created_by = e.id_emp
+    WHERE b.id_guest = g.id_guest
+    LIMIT 1
+)
+WHERE g.id_guest = 5;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D30">
+                        <popis_dotazu>
+                                <para>Delete guests which have no bookings</para>
+                        </popis_dotazu>
+                            <sql>DELETE FROM guest
+WHERE id_guest NOT IN (
+    SELECT id_guest
+    FROM booking
+);
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D31">
+                        <popis_dotazu>
+                                <para>Show guests and theit bookings</para>
+                        </popis_dotazu>
+                            <sql>SELECT 
+    g.id_guest,
+    g.fname,
+    g.lname,
+    (
+        SELECT COUNT(*)
+        FROM booking b
+        WHERE b.id_guest = g.id_guest
+    ) AS total_bookings
+FROM guest g;
+</sql>
+                    </dotaz>
+                    <dotaz dotaz_id="D32">
+                        <popis_dotazu>
+                                <para>Show guests who have a booking and also used a massage service</para>
+                        </popis_dotazu>
+                            <sql>SELECT DISTINCT g.id_guest, g.fname, g.lname
+FROM guest g
+JOIN booking b ON g.id_guest = b.id_guest
+
+INTERSECT
+
+SELECT DISTINCT g.id_guest, g.fname, g.lname
+FROM guest g
+JOIN booking b ON g.id_guest = b.id_guest
+JOIN room_stay rs ON b.id_bk = rs.id_bk
+JOIN stay_services ss ON rs.id_stay = ss.id_stay
+JOIN service s ON ss.id_serv = s.id_serv
+WHERE s.name IN (&apos;Massage 30m&apos;, &apos;Massage 60m&apos;);
+</sql>
+                    </dotaz>
+            </dotazy>
+            <pokryti_dotazu>
+                        <radek>
+                            <kategorie>A</kategorie>
+                            <odkazy>
+                                    <link url="#D1">D1</link>
+                                    <link url="#D2">D2</link>
+                                    <link url="#D3">D3</link>
+                                    <link url="#D5">D5</link>
+                                    <link url="#D9">D9</link>
+                                    <link url="#D10">D10</link>
+                                    <link url="#D11">D11</link>
+                                    <link url="#D12">D12</link>
+                                    <link url="#D13">D13</link>
+                                    <link url="#D14">D14</link>
+                                    <link url="#D15">D15</link>
+                                    <link url="#D17">D17</link>
+                                    <link url="#D18">D18</link>
+                                    <link url="#D19">D19</link>
+                                    <link url="#D20">D20</link>
+                                    <link url="#D21">D21</link>
+                                    <link url="#D22">D22</link>
+                                    <link url="#D23">D23</link>
+                                    <link url="#D24">D24</link>
+                                    <link url="#D25">D25</link>
+                                    <link url="#D26">D26</link>
+                                    <link url="#D29">D29</link>
+                                    <link url="#D32">D32</link>
+                            </odkazy>
+                            <kategorie_popis>A - Positive query on at least two joined tables</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>AR</kategorie>
+                            <odkazy>
+                                    <link url="#D12">D12</link>
+                                    <link url="#D13">D13</link>
+                                    <link url="#D14">D14</link>
+                                    <link url="#D15">D15</link>
+                                    <link url="#D17">D17</link>
+                                    <link url="#D18">D18</link>
+                                    <link url="#D19">D19</link>
+                                    <link url="#D20">D20</link>
+                                    <link url="#D21">D21</link>
+                                    <link url="#D22">D22</link>
+                            </odkazy>
+                            <kategorie_popis>A (RA) - Positive query on at least two joined tables</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>B</kategorie>
+                            <odkazy>
+                                    <link url="#D4">D4</link>
+                            </odkazy>
+                            <kategorie_popis>B - Negative query on at least two joined tables</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>C</kategorie>
+                            <odkazy>
+                                    <link url="#D5">D5</link>
+                            </odkazy>
+                            <kategorie_popis>C - Select only those related to...</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>D1</kategorie>
+                            <odkazy>
+                                    <link url="#D6">D6</link>
+                            </odkazy>
+                            <kategorie_popis>D1 - Select all related to - universal quantification query</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>D2</kategorie>
+                            <odkazy>
+                                    <link url="#D7">D7</link>
+                            </odkazy>
+                            <kategorie_popis>D2 - Result check of D1 query</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>F1</kategorie>
+                            <odkazy>
+                                    <link url="#D1">D1</link>
+                                    <link url="#D2">D2</link>
+                                    <link url="#D3">D3</link>
+                                    <link url="#D5">D5</link>
+                                    <link url="#D6">D6</link>
+                                    <link url="#D7">D7</link>
+                                    <link url="#D11">D11</link>
+                                    <link url="#D14">D14</link>
+                                    <link url="#D19">D19</link>
+                                    <link url="#D20">D20</link>
+                                    <link url="#D24">D24</link>
+                                    <link url="#D29">D29</link>
+                                    <link url="#D32">D32</link>
+                            </odkazy>
+                            <kategorie_popis>F1 - JOIN ON</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>F1R</kategorie>
+                            <odkazy>
+                                    <link url="#D14">D14</link>
+                                    <link url="#D19">D19</link>
+                                    <link url="#D20">D20</link>
+                            </odkazy>
+                            <kategorie_popis>F1 (RA) - JOIN ON</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>F2</kategorie>
+                            <odkazy>
+                                    <link url="#D9">D9</link>
+                                    <link url="#D12">D12</link>
+                                    <link url="#D13">D13</link>
+                                    <link url="#D15">D15</link>
+                                    <link url="#D16">D16</link>
+                                    <link url="#D17">D17</link>
+                                    <link url="#D18">D18</link>
+                                    <link url="#D21">D21</link>
+                                    <link url="#D22">D22</link>
+                                    <link url="#D23">D23</link>
+                            </odkazy>
+                            <kategorie_popis>F2 - NATURAL JOIN|JOIN USING</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>F2R</kategorie>
+                            <odkazy>
+                                    <link url="#D12">D12</link>
+                                    <link url="#D13">D13</link>
+                                    <link url="#D15">D15</link>
+                                    <link url="#D16">D16</link>
+                                    <link url="#D17">D17</link>
+                                    <link url="#D18">D18</link>
+                                    <link url="#D21">D21</link>
+                                    <link url="#D22">D22</link>
+                            </odkazy>
+                            <kategorie_popis>F2 (RA) - NATURAL JOIN|JOIN USING</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>F3</kategorie>
+                            <odkazy>
+                                    <link url="#D8">D8</link>
+                            </odkazy>
+                            <kategorie_popis>F3 - CROSS JOIN</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>F4</kategorie>
+                            <odkazy>
+                                    <link url="#D5">D5</link>
+                                    <link url="#D6">D6</link>
+                                    <link url="#D7">D7</link>
+                                    <link url="#D23">D23</link>
+                                    <link url="#D25">D25</link>
+                                    <link url="#D26">D26</link>
+                            </odkazy>
+                            <kategorie_popis>F4 - LEFT|RIGHT OUTER JOIN</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>F5</kategorie>
+                            <odkazy>
+                                    <link url="#D10">D10</link>
+                            </odkazy>
+                            <kategorie_popis>F5 - FULL (OUTER) JOIN</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>G1</kategorie>
+                            <odkazy>
+                                    <link url="#D4">D4</link>
+                                    <link url="#D23">D23</link>
+                                    <link url="#D24">D24</link>
+                                    <link url="#D30">D30</link>
+                            </odkazy>
+                            <kategorie_popis>G1 - Nested query in WHERE clause</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>G2</kategorie>
+                            <odkazy>
+                                    <link url="#D12">D12</link>
+                                    <link url="#D14">D14</link>
+                                    <link url="#D16">D16</link>
+                                    <link url="#D19">D19</link>
+                                    <link url="#D20">D20</link>
+                            </odkazy>
+                            <kategorie_popis>G2 - Nested query in FROM clause</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>G3</kategorie>
+                            <odkazy>
+                                    <link url="#D31">D31</link>
+                            </odkazy>
+                            <kategorie_popis>G3 - Nested query in SELECT clause</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>G4</kategorie>
+                            <odkazy>
+                                    <link url="#D4">D4</link>
+                                    <link url="#D23">D23</link>
+                                    <link url="#D24">D24</link>
+                            </odkazy>
+                            <kategorie_popis>G4 - Correlated nested query (EXISTS|NOT EXISTS)</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>H1</kategorie>
+                            <odkazy>
+                                    <link url="#D6">D6</link>
+                                    <link url="#D7">D7</link>
+                            </odkazy>
+                            <kategorie_popis>H1 - Set unification - UNION</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>H2</kategorie>
+                            <odkazy>
+                                    <link url="#D16">D16</link>
+                                    <link url="#D18">D18</link>
+                                    <link url="#D22">D22</link>
+                            </odkazy>
+                            <kategorie_popis>H2 - Set difference - MINUS or EXCEPT</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>H3</kategorie>
+                            <odkazy>
+                                    <link url="#D32">D32</link>
+                            </odkazy>
+                            <kategorie_popis>H3 - Set intersection - INTERSECT</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>I1</kategorie>
+                            <odkazy>
+                                    <link url="#D2">D2</link>
+                                    <link url="#D6">D6</link>
+                                    <link url="#D7">D7</link>
+                                    <link url="#D11">D11</link>
+                                    <link url="#D25">D25</link>
+                                    <link url="#D26">D26</link>
+                                    <link url="#D31">D31</link>
+                            </odkazy>
+                            <kategorie_popis>I1 - Aggregate functions (count|sum|min|max|avg)</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>I2</kategorie>
+                            <odkazy>
+                                    <link url="#D2">D2</link>
+                                    <link url="#D6">D6</link>
+                                    <link url="#D7">D7</link>
+                                    <link url="#D11">D11</link>
+                                    <link url="#D25">D25</link>
+                                    <link url="#D26">D26</link>
+                            </odkazy>
+                            <kategorie_popis>I2 - Aggregate function over grouped rows - GROUP BY (HAVING)</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>J</kategorie>
+                            <odkazy>
+                                    <link url="#D24">D24</link>
+                            </odkazy>
+                            <kategorie_popis>J - Same query in 3 different sql statements</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>K</kategorie>
+                            <odkazy>
+                                    <link url="#D25">D25</link>
+                            </odkazy>
+                            <kategorie_popis>K - All clauses in one query - SELECT FROM WHERE GROUP BY HAVING ORDER BY</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>L</kategorie>
+                            <odkazy>
+                                    <link url="#D26">D26</link>
+                            </odkazy>
+                            <kategorie_popis>L - View</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>M</kategorie>
+                            <odkazy>
+                                    <link url="#D27">D27</link>
+                            </odkazy>
+                            <kategorie_popis>M - Query over a view</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>N</kategorie>
+                            <odkazy>
+                                    <link url="#D28">D28</link>
+                            </odkazy>
+                            <kategorie_popis>N - INSERT, which insert a set of rows, which are the result of another subquery (an INSERT command which has VALUES clause replaced by a nested query.</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>O</kategorie>
+                            <odkazy>
+                                    <link url="#D29">D29</link>
+                            </odkazy>
+                            <kategorie_popis>O - UPDATE with nested SELECT statement</kategorie_popis>
+                        </radek>
+                        <radek>
+                            <kategorie>P</kategorie>
+                            <odkazy>
+                                    <link url="#D30">D30</link>
+                            </odkazy>
+                            <kategorie_popis>P - DELETE with nested SELECT statement</kategorie_popis>
+                        </radek>
+            </pokryti_dotazu>
+        </queries>
+        <scripts>
+            <title>Scripts</title>
+            <para>
+                <link url="./create.sql">create.sql</link>
+            </para>
+            <para>
+                <link url="./insert.sql">insert.sql</link>
+            </para>
+        </scripts>
+        <conclussions>
+            <title>Conclusion</title>
+        </conclussions>
+        <references>
+            <title>References</title>
+                    <para>I did not used any resourses to make my project.</para>
+        </references>
+    </content>
+</sproject>
